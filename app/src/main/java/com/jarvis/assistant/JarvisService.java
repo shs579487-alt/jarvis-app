@@ -30,6 +30,15 @@ import java.util.concurrent.Executors;
 
 public class JarvisService extends Service {
     static volatile boolean running = false;
+    static final StringBuilder LOG = new StringBuilder();
+
+    static void log(String m) {
+        synchronized (LOG) {
+            LOG.append(new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()))
+               .append(' ').append(m).append('\n');
+            if (LOG.length() > 3000) LOG.delete(0, LOG.length() - 3000);
+        }
+    }
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
@@ -69,6 +78,7 @@ public class JarvisService extends Service {
         wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jarvis:wl");
         wl.acquire();
         speaker = new Speaker(this);
+        log("সার্ভিস চালু");
         main.postDelayed(new Runnable() {
             @Override public void run() { listen(); }
         }, 2000);
@@ -110,7 +120,10 @@ public class JarvisService extends Service {
                 @Override public void onBufferReceived(byte[] b) { }
                 @Override public void onEndOfSpeech() { }
                 @Override public void onEvent(int t, Bundle p) { }
-                @Override public void onError(int e) { later(600); }
+                @Override public void onError(int e) {
+                    log("শোনার এরর " + e);
+                    later(e == 8 || e == 5 ? 2000 : 600);
+                }
                 @Override public void onPartialResults(Bundle p) {
                     if (hit(p)) wake();
                 }
@@ -124,7 +137,9 @@ public class JarvisService extends Service {
             i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
             rec.startListening(i);
+            log("শোনা শুরু");
         } catch (Exception e) {
+            log("listen এরর: " + e);
             later(2000);
         }
     }
@@ -134,6 +149,7 @@ public class JarvisService extends Service {
         if (l == null) return false;
         for (String s : l) {
             String t = s.toLowerCase(Locale.ROOT);
+            log("শুনলাম: " + t);
             if (t.contains("jarvis") || t.contains("jarves") || t.contains("javis")
                 || t.contains("জার্ভিস") || t.contains("জারভিস")) {
                 return true;
@@ -165,6 +181,7 @@ public class JarvisService extends Service {
             JSONObject r = Gemini.call(this, systemPrompt(), null, f);
             act(r);
         } catch (Exception e) {
+            log("কমান্ড এরর: " + e);
             speaker.say("দুঃখিত, একটা সমস্যা হয়েছে।");
         }
         busy = false;

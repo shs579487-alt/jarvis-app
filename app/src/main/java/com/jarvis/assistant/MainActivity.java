@@ -18,6 +18,7 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     TextView status;
+    TextView logView;
     EditText keyBox;
 
     @Override
@@ -96,6 +97,15 @@ public class MainActivity extends Activity {
             }
         });
 
+        addButton(l, "লগ রিফ্রেশ করুন", new View.OnClickListener() {
+            @Override public void onClick(View v) { updateStatus(); }
+        });
+        logView = new TextView(this);
+        logView.setTextSize(12);
+        logView.setTextIsSelectable(true);
+        logView.setPadding(0, 20, 0, 0);
+        l.addView(logView);
+
         ScrollView sv = new ScrollView(this);
         sv.addView(l);
         setContentView(sv);
@@ -125,6 +135,9 @@ public class MainActivity extends Activity {
             + "\nমাইক্রোফোন: " + (mic ? "আছে" : "নেই")
             + "\nনোটিফিকেশন অ্যাক্সেস: " + (nl ? "চালু" : "বন্ধ")
             + "\nJarvis: " + (JarvisService.running ? "চালু" : "বন্ধ"));
+        synchronized (JarvisService.LOG) {
+            logView.setText(JarvisService.LOG.toString());
+        }
     }
 
     @Override
